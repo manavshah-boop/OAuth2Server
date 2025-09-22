@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:authdb
+    username: sa
+    password: 
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+app:
+  jwt:
+    # WARNING: This secret should be moved to environment variables in production
+    secret: 8B45EF3D237C4F3087649AA85B184DBFA7156C359A4E4D89C0C5AA243DDED8F3
+    issuer: com.example.auth
+    expirationMinutes: 60
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    
+server:
+  error:
+    include-message: always
