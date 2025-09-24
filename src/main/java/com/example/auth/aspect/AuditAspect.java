@@ -4,7 +4,6 @@ import com.example.auth.domain.AuditLog;
 import com.example.auth.domain.User;
 import com.example.auth.service.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -18,9 +17,12 @@ import java.util.UUID;
 
 @Aspect
 @Component
-@RequiredArgsConstructor
 public class AuditAspect {
     private final AuditService auditService;
+
+    public AuditAspect(AuditService auditService) {
+        this.auditService = auditService;
+    }
 
     @Around("@annotation(org.springframework.security.access.prepost.PreAuthorize)")
     public Object auditAuthorization(ProceedingJoinPoint joinPoint) throws Throwable {
@@ -31,7 +33,7 @@ public class AuditAspect {
         UUID userId = null;
 
         if (auth != null && auth.getPrincipal() instanceof User) {
-            userId = ((User) auth.getPrincipal()).getId();
+            userId = getUserId((User) auth.getPrincipal());
         }
 
         try {
@@ -41,6 +43,20 @@ public class AuditAspect {
         } catch (Exception e) {
             auditService.logAuthEvent(userId, AuditLog.AuditAction.AUTHORIZE, resource, method, AuditLog.AuditOutcome.DENY);
             throw e;
+        }
+    }
+
+    private UUID getUserId(User user) {
+        try {
+            java.lang.reflect.Field field = User.class.getDeclaredField("id");
+            field.setAccessible(true);
+            UUID userId = (UUID) field.get(user);
+            if (userId != null) {
+                return userId;
+            }
+            throw new RuntimeException("User ID is null");
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException("Failed to get user ID", e);
         }
     }
 }

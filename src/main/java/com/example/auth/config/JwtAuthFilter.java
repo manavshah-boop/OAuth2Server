@@ -6,8 +6,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,42 +19,26 @@ import java.util.Collection;
 import java.util.Collections;
 
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private final JwtService jwtService;
-    private final AuditService auditService;
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JwtAuthFilter.class);
+    @org.springframework.beans.factory.annotation.Autowired
+    private JwtService jwtService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+        log.info("JWT Filter processing request: {} {}", request.getMethod(), request.getRequestURI());
         try {
             String jwt = extractJwtFromRequest(request);
+            log.info("Extracted JWT: {}", jwt != null ? "Present" : "Not found");
             if (jwt != null) {
                 Claims claims = jwtService.validateTokenAndGetClaims(jwt);
+                log.info("JWT validated successfully, subject: {}, email: {}", claims.getSubject(), claims.get("email"));
                 setupSpringAuthentication(claims, request);
-                
-                auditService.logAuthEvent(
-                    UUID.fromString(claims.getSubject()),
-                    AuditLog.AuditAction.AUTHORIZE,
-                    request.getRequestURI(),
-                    request.getMethod(),
-                    AuditLog.AuditOutcome.ALLOW
-                );
+                log.info("Authentication set in SecurityContext");
             }
         } catch (Exception e) {
-            log.error("Cannot set user authentication: {}", e.getMessage());
-            
-            // Only log failed auth attempts for protected endpoints
-            if (!request.getRequestURI().startsWith("/auth/")) {
-                auditService.logAuthEvent(
-                    null,
-                    AuditLog.AuditAction.AUTHORIZE,
-                    request.getRequestURI(),
-                    request.getMethod(),
-                    AuditLog.AuditOutcome.DENY
-                );
-            }
+            log.error("Cannot set user authentication: {}", e.getMessage(), e);
         }
         filterChain.doFilter(request, response);
     }
@@ -76,8 +58,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         .toList() :
                 Collections.emptyList();
 
+        // Use email as principal so ProfileController can find user by email
+        String email = claims.get("email", String.class);
+        
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                claims.getSubject(),
+                email != null ? email : claims.getSubject(),
                 null,
                 authorities
         );

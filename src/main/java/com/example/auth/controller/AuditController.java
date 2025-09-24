@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -17,11 +16,14 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/admin/audit")
-@RequiredArgsConstructor
 @PreAuthorize("hasRole('ROLE_ADMIN')")
 @Tag(name = "Audit", description = "Audit log endpoints (requires ROLE_ADMIN)")
 public class AuditController {
     private final AuditService auditService;
+
+    public AuditController(AuditService auditService) {
+        this.auditService = auditService;
+    }
 
     @GetMapping("/logs")
     @Operation(

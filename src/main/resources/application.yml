@@ -11,13 +11,18 @@ spring:
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
-      ddl-auto: update
+      ddl-auto: create-drop
     show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
 
 app:
   jwt:
-    # WARNING: This secret should be moved to environment variables in production
-    secret: 8B45EF3D237C4F3087649AA85B184DBFA7156C359A4E4D89C0C5AA243DDED8F3
+    # Use environment variable JWT_SECRET in production
+    # Generate a secure secret: openssl rand -base64 64
+    secret: ${JWT_SECRET:8B45EF3D237C4F3087649AA85B184DBFA7156C359A4E4D89C0C5AA243DDED8F3}
     issuer: com.example.auth
     expirationMinutes: 60
 

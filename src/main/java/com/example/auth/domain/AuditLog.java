@@ -11,7 +11,7 @@ import java.util.UUID;
 @Table(name = "audit_logs")
 @Getter
 @Setter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PUBLIC)
 @AllArgsConstructor
 @Builder
 public class AuditLog {
