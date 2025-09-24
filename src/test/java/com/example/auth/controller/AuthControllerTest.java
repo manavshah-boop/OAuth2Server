@@ -1,15 +1,22 @@
 package com.example.auth.controller;
 
+import com.example.auth.config.JwtProperties;
+import com.example.auth.config.SecurityConfig;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.dto.SignupRequest;
 import com.example.auth.dto.TokenResponse;
+import com.example.auth.service.AuditService;
 import com.example.auth.service.AuthService;
+import com.example.auth.service.UserService;
+import com.example.auth.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -19,6 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
+@Import({SecurityConfig.class, JwtService.class, JwtProperties.class})
+@ActiveProfiles("test")
 class AuthControllerTest {
 
     @Autowired
@@ -29,6 +38,12 @@ class AuthControllerTest {
 
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private AuditService auditService;
+
+    @MockBean
+    private UserService userService;
 
     @Test
     void signup_ShouldReturnToken_WhenValidRequest() throws Exception {

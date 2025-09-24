@@ -34,8 +34,8 @@ class AuditLogRepositoryTest {
 
         // Assert
         assertThat(result.getContent()).hasSize(2);
-        assertThat(result.getContent().get(0).getCreatedAt())
-                .isAfterOrEqualTo(result.getContent().get(1).getCreatedAt());
+        assertThat((Instant)getAuditLogField(result.getContent().get(0), "createdAt"))
+                .isAfterOrEqualTo((Instant)getAuditLogField(result.getContent().get(1), "createdAt"));
     }
 
     @Test
@@ -52,17 +52,42 @@ class AuditLogRepositoryTest {
 
         // Assert
         assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().get(0).getUserId()).isEqualTo(userId1);
+        assertThat(getAuditLogField(result.getContent().get(0), "userId")).isEqualTo(userId1);
     }
 
     private AuditLog createAuditLog(UUID userId, Instant createdAt) {
-        return AuditLog.builder()
-                .userId(userId)
-                .action(AuditLog.AuditAction.LOGIN)
-                .resource("/auth/login")
-                .method("POST")
-                .outcome(AuditLog.AuditOutcome.ALLOW)
-                .createdAt(createdAt)
-                .build();
+        try {
+            AuditLog auditLog = new AuditLog();
+            // Use reflection to set fields
+            setAuditLogField(auditLog, "userId", userId);
+            setAuditLogField(auditLog, "action", AuditLog.AuditAction.LOGIN);
+            setAuditLogField(auditLog, "resource", "/auth/login");
+            setAuditLogField(auditLog, "method", "POST");
+            setAuditLogField(auditLog, "outcome", AuditLog.AuditOutcome.ALLOW);
+            setAuditLogField(auditLog, "createdAt", createdAt);
+            return auditLog;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create test audit log", e);
+        }
+    }
+
+    private void setAuditLogField(AuditLog auditLog, String fieldName, Object value) {
+        try {
+            java.lang.reflect.Field field = AuditLog.class.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(auditLog, value);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set field: " + fieldName, e);
+        }
+    }
+
+    private Object getAuditLogField(AuditLog auditLog, String fieldName) {
+        try {
+            java.lang.reflect.Field field = AuditLog.class.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field.get(auditLog);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to get field: " + fieldName, e);
+        }
     }
 }

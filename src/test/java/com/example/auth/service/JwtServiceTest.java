@@ -19,6 +19,39 @@ class JwtServiceTest {
     private JwtService jwtService;
     private JwtProperties jwtProperties;
 
+    private User createTestUser() {
+        try {
+            User user = new User();
+            // Use reflection to set fields
+            setUserField(user, "id", UUID.randomUUID());
+            setUserField(user, "email", "test@example.com");
+            setUserField(user, "roles", Set.of(Role.ROLE_USER));
+            return user;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create test user", e);
+        }
+    }
+
+    private void setUserField(User user, String fieldName, Object value) {
+        try {
+            java.lang.reflect.Field field = User.class.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(user, value);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set field: " + fieldName, e);
+        }
+    }
+
+    private Object getUserField(User user, String fieldName) {
+        try {
+            java.lang.reflect.Field field = User.class.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field.get(user);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to get field: " + fieldName, e);
+        }
+    }
+
     @BeforeEach
     void setUp() {
         jwtProperties = new JwtProperties();
@@ -31,11 +64,7 @@ class JwtServiceTest {
     @Test
     void generateTokenAndValidate() {
         // Arrange
-        User user = User.builder()
-                .id(UUID.randomUUID())
-                .email("test@example.com")
-                .roles(Set.of(Role.ROLE_USER))
-                .build();
+        User user = createTestUser();
 
         Authentication auth = new UsernamePasswordAuthenticationToken(
                 user,
@@ -48,8 +77,8 @@ class JwtServiceTest {
         Claims claims = jwtService.validateTokenAndGetClaims(token);
 
         // Assert
-        assertThat(claims.getSubject()).isEqualTo(user.getId().toString());
-        assertThat(claims.get("email", String.class)).isEqualTo(user.getEmail());
+        assertThat(claims.getSubject()).isEqualTo(((UUID)getUserField(user, "id")).toString());
+        assertThat(claims.get("email", String.class)).isEqualTo((String)getUserField(user, "email"));
         assertThat(claims.getIssuer()).isEqualTo(jwtProperties.getIssuer());
         assertThat(claims.get("authorities", String.class)).contains(Role.ROLE_USER.name());
     }
